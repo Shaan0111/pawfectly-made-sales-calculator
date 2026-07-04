@@ -118,7 +118,7 @@ quantity_per_pack = st.number_input(
     "Quantity Per Pack (grams)",
     min_value=1,      # Allows 1g, 10g, 20g, etc.
     value=350,
-    step=1            # Increase/decrease by 1 gram
+    step= 5          # Increase/decrease by 1 gram
 )
 
 st.info(
