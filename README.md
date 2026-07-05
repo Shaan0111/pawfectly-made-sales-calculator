@@ -2,61 +2,62 @@ import streamlit as st
 import pandas as pd
 import matplotlib.pyplot as plt
 
-# =====================================================
+# ==========================================================
 # PAGE CONFIGURATION
-# =====================================================
+# ==========================================================
 
 st.set_page_config(
-    page_title="Subscription Sales Calculator",
+    page_title="Pawfectly Made by Licious | Subscription Sales Calculator",
     page_icon="🥩",
     layout="wide"
 )
 
-st.title("🥩 Subscription Sales Calculator")
+st.title("🥩 Pawfectly Made by Licious")
+st.subheader("Subscription Sales Calculator")
 
 st.caption("Internal Sales Tool")
 
 st.divider()
 
-# =====================================================
+# ==========================================================
 # PLAN MASTER
-# =====================================================
+# ==========================================================
 
 PLAN_MASTER = {
 
     "Weekly": {
         "weeks": 1,
-        "packs": 7,
+        "total_packs": 7,
         "split_delivery": 50,
-        "packaging": 150
+        "divided_packaging": 150
     },
 
     "Monthly": {
         "weeks": 4,
-        "packs": 28,
+        "total_packs": 28,
         "split_delivery": 200,
-        "packaging": 600
+        "divided_packaging": 600
     },
 
     "Quarterly": {
         "weeks": 12,
-        "packs": 84,
+        "total_packs": 84,
         "split_delivery": 600,
-        "packaging": 1800
+        "divided_packaging": 1800
     },
 
     "Half-Yearly": {
         "weeks": 24,
-        "packs": 168,
+        "total_packs": 168,
         "split_delivery": 1200,
-        "packaging": 3600
+        "divided_packaging": 3600
     }
 
 }
 
-# =====================================================
+# ==========================================================
 # MEAT MASTER
-# =====================================================
+# ==========================================================
 
 MEAT_MASTER = pd.DataFrame({
 
@@ -76,67 +77,71 @@ MEAT_MASTER = pd.DataFrame({
 
 })
 
-# =====================================================
-# PLAN
-# =====================================================
+# ==========================================================
+# SUBSCRIPTION DETAILS
+# ==========================================================
 
-st.header("📦 Subscription Plan")
+st.header("📦 Subscription Details")
 
-left,right = st.columns(2)
+left, right = st.columns(2)
 
 with left:
 
     selected_plan = st.selectbox(
-        "Select Plan",
+        "Select Subscription Plan",
         list(PLAN_MASTER.keys())
     )
 
 weeks = PLAN_MASTER[selected_plan]["weeks"]
 
-required_packs = PLAN_MASTER[selected_plan]["packs"]
+total_packs = PLAN_MASTER[selected_plan]["total_packs"]
 
 with right:
 
     st.metric(
-        "Total Packs",
-        required_packs
+        "Subscription Packs",
+        total_packs
     )
 
 st.divider()
 
-# =====================================================
-# PACK SIZE
-# =====================================================
-
-# =====================================================
-# PACK SIZE
-# =====================================================
+# ==========================================================
+# PACK CONFIGURATION
+# ==========================================================
 
 st.header("📦 Pack Configuration")
 
-quantity_per_pack = st.number_input(
-    "Quantity Per Pack (grams)",
-    min_value=1,      # Allows 1g, 10g, 20g, etc.
+pack_size = st.number_input(
+
+    "Pack Size (grams)",
+
+    min_value=1,
+
     value=350,
-    step= 5          # Increase/decrease by 1 gram
+
+    step=1,
+
+    help="This quantity will be used for every pack throughout the subscription."
+
 )
 
 st.info(
     f"""
-Every pack in this subscription will contain **{quantity_per_pack} g**.
+✅ Customer has selected **{pack_size} g per pack**.
 
+This pack size will remain the same for every Chicken, Lamb, Egg and Fish pack throughout the subscription.
 """
 )
 
 st.divider()
 
-# =====================================================
+# ==========================================================
 # OPTIONAL SERVICES
-# =====================================================
+# ==========================================================
 
 st.header("🚚 Optional Services")
 
-left,right = st.columns(2)
+left, right = st.columns(2)
 
 with left:
 
@@ -152,19 +157,24 @@ with right:
 
 st.divider()
 
-# =====================================================
+# ==========================================================
 # WEEKLY MEAT DISTRIBUTION
-# =====================================================
+# ==========================================================
 
 st.header("🥩 Weekly Meat Distribution")
 
 st.write(
-    "Enter how many packs of each meat type the customer wants every week."
+    "Enter how many packs of each meat type the customer wants every week. "
+    "The total must always be 7 packs."
 )
+
+# ----------------------------------------------------------
+# Weekly Menu Table
+# ----------------------------------------------------------
 
 weekly_df = MEAT_MASTER.copy()
 
-weekly_df["Packs / Week"] = [0,0,0,0]
+weekly_df["Packs / Week"] = [0, 0, 0, 0]
 
 weekly_df = st.data_editor(
 
@@ -188,162 +198,235 @@ weekly_df = st.data_editor(
         ),
 
         "Packs / Week": st.column_config.NumberColumn(
-
             min_value=0,
-
-            step=1
-
+            step=1,
+            help="Number of packs delivered each week."
         )
 
     }
 
 )
 
-st.divider()
-
-# =====================================================
-# VALIDATION
-# =====================================================
+# ==========================================================
+# WEEKLY PACK VALIDATION
+# ==========================================================
 
 weekly_packs = weekly_df["Packs / Week"].sum()
 
-remaining = 7 - weekly_packs
+remaining_packs = 7 - weekly_packs
 
-left,right = st.columns(2)
+st.divider()
 
-with left:
+c1, c2, c3 = st.columns(3)
 
+with c1:
+    st.metric(
+        "Weekly Packs Required",
+        7
+    )
+
+with c2:
     st.metric(
         "Weekly Packs Selected",
         weekly_packs
     )
 
-with right:
+with c3:
 
-    st.metric(
-        "Required Weekly Packs",
-        7
-    )
+    if weekly_packs == 7:
+        st.success("✅ Weekly Menu Completed")
 
-if weekly_packs == 7:
+    elif weekly_packs < 7:
+        st.warning(
+            f"Add {remaining_packs} More Pack(s)"
+        )
 
-    st.success(
-        "✅ Weekly Menu Completed"
-    )
+    else:
+        st.error(
+            f"Remove {abs(remaining_packs)} Pack(s)"
+        )
 
-elif weekly_packs < 7:
-
-    st.warning(
-        f"Add {remaining} More Pack(s)"
-    )
-
-else:
-
-    st.error(
-        f"Remove {abs(remaining)} Pack(s)"
-    )
-# =====================================================
-# COST CALCULATIONS
-# =====================================================
+# ==========================================================
+# SUBSCRIPTION INFORMATION
+# ==========================================================
 
 st.divider()
 
-st.header("💰 Cost Calculation")
+st.subheader("📦 Subscription Summary")
 
-# -----------------------------------------------------
-# Cost of One Pack
-# Formula:
-# (Price per Kg / 1000) × Quantity Per Pack
-# -----------------------------------------------------
+summary_df = pd.DataFrame({
 
-weekly_df["Cost / Pack"] = (
-    (weekly_df["Price / Kg"] / 1000)
-    * quantity_per_pack
+    "Subscription Plan": [selected_plan],
+    "Weeks": [weeks],
+    "Weekly Packs": [7],
+    "Total Packs": [total_packs],
+    "Pack Size": [f"{pack_size} g"]
+
+})
+
+st.dataframe(
+    summary_df,
+    hide_index=True,
+    use_container_width=True
 )
 
-# -----------------------------------------------------
+st.info(
+    f"""
+The customer will receive **{weekly_packs} packs every week** for **{weeks} week(s)**.
+
+If the weekly menu contains **7 packs**, the total subscription will include **{total_packs} packs**, with each pack weighing **{pack_size} g**.
+"""
+)
+# ==========================================================
+# COST CALCULATION
+# ==========================================================
+
+st.header("💰 Pricing Summary")
+
+# ----------------------------------------------------------
+# Cost Per Pack
+# Formula:
+# (Price per Kg ÷ 1000) × Pack Size
+# ----------------------------------------------------------
+
+weekly_df["Cost / Pack"] = (
+    weekly_df["Price / Kg"] / 1000
+) * pack_size
+
+# ----------------------------------------------------------
 # Weekly Cost
-# -----------------------------------------------------
+# ----------------------------------------------------------
 
 weekly_df["Weekly Cost"] = (
     weekly_df["Cost / Pack"]
     * weekly_df["Packs / Week"]
 )
 
-# -----------------------------------------------------
+# ----------------------------------------------------------
+# Total Packs for Subscription
+# ----------------------------------------------------------
+
+weekly_df["Subscription Packs"] = (
+    weekly_df["Packs / Week"]
+    * weeks
+)
+
+# ----------------------------------------------------------
 # Subscription Cost
-# -----------------------------------------------------
+# ----------------------------------------------------------
 
 weekly_df["Subscription Cost"] = (
     weekly_df["Weekly Cost"]
     * weeks
 )
 
-# -----------------------------------------------------
-# Totals
-# -----------------------------------------------------
+# ==========================================================
+# TOTALS
+# ==========================================================
 
 weekly_cost = weekly_df["Weekly Cost"].sum()
 
 subscription_cost = weekly_df["Subscription Cost"].sum()
 
-# =====================================================
+# ==========================================================
 # OPTIONAL CHARGES
-# =====================================================
+# ==========================================================
 
-split_delivery_charge = 0
+split_delivery_charge = (
+    PLAN_MASTER[selected_plan]["split_delivery"]
+    if split_delivery else 0
+)
 
-if split_delivery:
+packaging_charge = (
+    PLAN_MASTER[selected_plan]["divided_packaging"]
+    if divided_packaging else 0
+)
 
-    split_delivery_charge = PLAN_MASTER[selected_plan]["split_delivery"]
+# ==========================================================
+# SUBTOTAL
+# ==========================================================
 
-packaging_charge = 0
-
-if divided_packaging:
-
-    packaging_charge = PLAN_MASTER[selected_plan]["packaging"]
-
-grand_total = (
+subtotal = (
     subscription_cost
     + split_delivery_charge
     + packaging_charge
 )
 
-# =====================================================
+# ==========================================================
+# GST
+# ==========================================================
+
+GST_RATE = 0.18
+
+gst_amount = subtotal * GST_RATE
+
+# ==========================================================
+# GRAND TOTAL
+# ==========================================================
+
+grand_total = subtotal + gst_amount
+
+# ==========================================================
 # KPI CARDS
-# =====================================================
+# ==========================================================
 
 st.divider()
 
-k1, k2, k3, k4 = st.columns(4)
+k1, k2, k3 = st.columns(3)
 
-k1.metric(
-    "Weekly Cost",
-    f"₹{weekly_cost:,.2f}"
-)
+with k1:
 
-k2.metric(
-    "Subscription Cost",
-    f"₹{subscription_cost:,.2f}"
-)
+    st.metric(
+        "Weekly Cost",
+        f"₹{weekly_cost:,.2f}"
+    )
 
-k3.metric(
-    "Optional Charges",
-    f"₹{split_delivery_charge + packaging_charge:,.2f}"
-)
+with k2:
 
-k4.metric(
-    "Grand Total",
-    f"₹{grand_total:,.2f}"
-)
+    st.metric(
+        "Subscription Cost",
+        f"₹{subscription_cost:,.2f}"
+    )
 
-# =====================================================
-# DETAILED CALCULATION
-# =====================================================
+with k3:
+
+    st.metric(
+        "Grand Total",
+        f"₹{grand_total:,.2f}"
+    )
 
 st.divider()
 
-st.header("📋 Cost Breakdown")
+k4, k5, k6 = st.columns(3)
+
+with k4:
+
+    st.metric(
+        "Split Delivery",
+        f"₹{split_delivery_charge:,.2f}"
+    )
+
+with k5:
+
+    st.metric(
+        "Packaging",
+        f"₹{packaging_charge:,.2f}"
+    )
+
+with k6:
+
+    st.metric(
+        "GST (18%)",
+        f"₹{gst_amount:,.2f}"
+    )
+
+# ==========================================================
+# PRODUCT BREAKDOWN
+# ==========================================================
+
+st.divider()
+
+st.header("📋 Meat-wise Cost Breakdown")
 
 display_df = weekly_df.copy()
 
@@ -368,173 +451,188 @@ st.dataframe(
     hide_index=True,
     use_container_width=True
 )
-
-# =====================================================
+# ==========================================================
 # DELIVERY SCHEDULE
-# =====================================================
+# ==========================================================
 
 st.divider()
 
 st.header("🚚 Delivery Schedule")
 
-delivery_df = pd.DataFrame({
-    "Plan": [
-        "Weekly",
-        "Monthly",
-        "Quarterly",
-        "Half-Yearly"
-    ],
-    "Weeks": [
-        1,
-        4,
-        12,
-        24
-    ],
-    "Packs / Week": [
-        7,
-        7,
-        7,
-        7
-    ],
-    "Total Packs": [
-        7,
-        28,
-        84,
-        168
-    ]
-})
+if split_delivery:
 
-selected_delivery = delivery_df[
-    delivery_df["Plan"] == selected_plan
-]
+    if selected_plan == "Weekly":
 
-st.dataframe(
-    selected_delivery,
-    hide_index=True,
-    use_container_width=True
-)
+        delivery_df = pd.DataFrame({
+            "Delivery":[
+                "Delivery 1",
+                "Delivery 2"
+            ],
+            "Packs":[
+                4,
+                3
+            ]
+        })
 
-# =====================================================
+    else:
+
+        first_delivery = total_packs // 2
+        second_delivery = total_packs - first_delivery
+
+        delivery_df = pd.DataFrame({
+            "Delivery":[
+                "Delivery 1",
+                "Delivery 2"
+            ],
+            "Packs":[
+                first_delivery,
+                second_delivery
+            ]
+        })
+
+    st.success("Split Delivery Selected")
+
+    st.dataframe(
+        delivery_df,
+        hide_index=True,
+        use_container_width=True
+    )
+
+else:
+
+    st.info(
+        f"Customer will receive {total_packs} packs in a single delivery."
+    )
+
+# ==========================================================
 # INVOICE SUMMARY
-# =====================================================
+# ==========================================================
 
 st.divider()
 
 st.header("🧾 Invoice Summary")
 
-invoice = pd.DataFrame({
+invoice_df = pd.DataFrame({
 
     "Description":[
         "Subscription Plan",
-        "Weeks",
+        "Subscription Weeks",
         "Pack Size",
         "Weekly Packs",
-        "Total Packs",
-        "Weekly Cost",
+        "Total Subscription Packs",
         "Subscription Cost",
         "Split Delivery",
-        "Packaging",
+        "Divided Packaging",
+        "Subtotal",
+        "GST (18%)",
         "Grand Total"
     ],
 
     "Value":[
         selected_plan,
         weeks,
-        f"{quantity_per_pack} g",
+        f"{pack_size} g",
         7,
-        required_packs,
-        f"₹{weekly_cost:,.2f}",
+        total_packs,
         f"₹{subscription_cost:,.2f}",
         f"₹{split_delivery_charge:,.2f}",
         f"₹{packaging_charge:,.2f}",
+        f"₹{subtotal:,.2f}",
+        f"₹{gst_amount:,.2f}",
         f"₹{grand_total:,.2f}"
     ]
 
 })
 
 st.dataframe(
-    invoice,
+    invoice_df,
     hide_index=True,
     use_container_width=True
 )
 
-# =====================================================
+# ==========================================================
 # COST BREAKDOWN CHART
-# =====================================================
+# ==========================================================
 
 st.divider()
 
 st.header("📊 Cost Breakdown")
 
-chart = pd.DataFrame({
+chart_df = pd.DataFrame({
 
     "Category":[
         "Subscription",
         "Split Delivery",
-        "Packaging"
+        "Packaging",
+        "GST"
     ],
 
     "Amount":[
         subscription_cost,
         split_delivery_charge,
-        packaging_charge
+        packaging_charge,
+        gst_amount
     ]
 
 })
 
 st.bar_chart(
-    chart,
+    chart_df,
     x="Category",
     y="Amount"
 )
 
-# =====================================================
-# SALES QUOTATION
-# =====================================================
+# ==========================================================
+# CUSTOMER QUOTE
+# ==========================================================
 
 st.divider()
 
-st.header("💬 Sales Quote")
+st.header("💬 Customer Quote")
 
 quote = f"""
-SUBSCRIPTION QUOTATION
+PAWFECTLY MADE BY LICIOUS
 
-Plan              : {selected_plan}
+Subscription Plan : {selected_plan}
 
-Pack Size         : {quantity_per_pack} g
+Pack Size : {pack_size} g
 
-Weekly Packs      : 7
+Subscription Duration : {weeks} Week(s)
 
-Subscription Weeks: {weeks}
+Weekly Packs : 7
 
-Total Packs       : {required_packs}
+Total Packs : {total_packs}
 
-------------------------------------
-
-Weekly Cost       : ₹{weekly_cost:,.2f}
+--------------------------------------------
 
 Subscription Cost : ₹{subscription_cost:,.2f}
 
-Split Delivery    : ₹{split_delivery_charge:,.2f}
+Split Delivery : ₹{split_delivery_charge:,.2f}
 
-Packaging         : ₹{packaging_charge:,.2f}
+Divided Packaging : ₹{packaging_charge:,.2f}
 
-------------------------------------
+Subtotal : ₹{subtotal:,.2f}
+
+GST (18%) : ₹{gst_amount:,.2f}
+
+--------------------------------------------
 
 GRAND TOTAL
 
 ₹{grand_total:,.2f}
+
+Thank you for choosing Pawfectly Made by Licious.
 """
 
 st.text_area(
     "Copy & Share",
     quote,
-    height=300
+    height=320
 )
 
-# =====================================================
-# READY CHECK
-# =====================================================
+# ==========================================================
+# VALIDATION
+# ==========================================================
 
 st.divider()
 
@@ -547,8 +645,47 @@ if weekly_packs == 7:
 else:
 
     st.error(
-        "❌ Weekly menu must contain exactly 7 packs before sharing the quote."
+        "❌ Weekly menu must contain exactly 7 packs before generating the quotation."
     )
+# ==========================================================
+# WEEKLY DELIVERY SCHEDULE
+# ==========================================================
+
+st.divider()
+
+st.header("📅 Weekly Delivery Schedule")
+
+schedule = pd.DataFrame({
+
+    "Week":[
+        f"Week {i}" for i in range(1, weeks + 1)
+    ],
+
+    "Packs Delivered":[
+        7 for _ in range(weeks)
+    ],
+
+    "Pack Size":[
+        f"{pack_size} g" for _ in range(weeks)
+    ]
+
+})
+
+st.dataframe(
+    schedule,
+    hide_index=True,
+    use_container_width=True
+)
+
+st.success(
+    f"""
+Customer will receive **7 packs every week**
+for **{weeks} week(s)**.
+
+Total Subscription Packs : **{total_packs}**
+"""
+)
+
 # ==========================================================
 # MEAT SWAP CALCULATOR
 # ==========================================================
@@ -558,79 +695,56 @@ st.divider()
 st.header("🔄 Meat Swap Calculator")
 
 st.write(
-    "Calculate the additional amount to collect or refund when a customer swaps meat types."
+    "Use this calculator when the customer wants to replace one meat type with another."
 )
-
-# ----------------------------------------------------------
-# Current Meat
-# ----------------------------------------------------------
 
 left, right = st.columns(2)
 
 with left:
 
     current_meat = st.selectbox(
-        "Current Meat Type",
+        "Current Meat",
         MEAT_MASTER["Meat Type"],
-        key="current_meat"
+        key="current"
     )
 
 with right:
 
     new_meat = st.selectbox(
-        "New Meat Type",
+        "New Meat",
         MEAT_MASTER["Meat Type"],
-        key="new_meat"
+        key="new"
     )
 
 packs_to_swap = st.number_input(
-    "Number of Packs to Swap",
-    min_value=1,
-    value=1,
-    step=1
-)
 
-# ----------------------------------------------------------
-# Prices
-# ----------------------------------------------------------
+    "Number of Packs to Replace",
+
+    min_value=1,
+
+    value=1
+
+)
 
 current_price = MEAT_MASTER.loc[
     MEAT_MASTER["Meat Type"] == current_meat,
     "Price / Kg"
-].values[0]
+].iloc[0]
 
 new_price = MEAT_MASTER.loc[
     MEAT_MASTER["Meat Type"] == new_meat,
     "Price / Kg"
-].values[0]
+].iloc[0]
 
-# ----------------------------------------------------------
-# Cost Per Pack
-# ----------------------------------------------------------
-
-current_cost_per_pack = (
+current_cost = (
     current_price / 1000
-) * quantity_per_pack
+) * pack_size * packs_to_swap
 
-new_cost_per_pack = (
+new_cost = (
     new_price / 1000
-) * quantity_per_pack
+) * pack_size * packs_to_swap
 
-# ----------------------------------------------------------
-# Swap Cost
-# ----------------------------------------------------------
-
-current_total = (
-    current_cost_per_pack
-    * packs_to_swap
-)
-
-new_total = (
-    new_cost_per_pack
-    * packs_to_swap
-)
-
-difference = new_total - current_total
+difference = new_cost - current_cost
 
 st.divider()
 
@@ -638,12 +752,12 @@ m1, m2, m3 = st.columns(3)
 
 m1.metric(
     "Current Cost",
-    f"₹{current_total:,.2f}"
+    f"₹{current_cost:,.2f}"
 )
 
 m2.metric(
     "New Cost",
-    f"₹{new_total:,.2f}"
+    f"₹{new_cost:,.2f}"
 )
 
 if difference >= 0:
@@ -660,25 +774,21 @@ else:
         f"₹{abs(difference):,.2f}"
     )
 
-# ----------------------------------------------------------
-# Result
-# ----------------------------------------------------------
-
 st.divider()
 
 if difference > 0:
 
     st.success(
         f"""
-Customer is changing **{packs_to_swap} pack(s)**
+Customer is replacing
+
+**{packs_to_swap} pack(s)**
 
 From **{current_meat}**
 
 To **{new_meat}**
 
-Pack Size : **{quantity_per_pack} g**
-
-Additional Amount to Collect
+Additional Amount
 
 ### ₹{difference:,.2f}
 """
@@ -688,15 +798,15 @@ elif difference < 0:
 
     st.info(
         f"""
-Customer is changing **{packs_to_swap} pack(s)**
+Customer is replacing
+
+**{packs_to_swap} pack(s)**
 
 From **{current_meat}**
 
 To **{new_meat}**
 
-Pack Size : **{quantity_per_pack} g**
-
-Refund / Credit
+Refund Amount
 
 ### ₹{abs(difference):,.2f}
 """
@@ -704,11 +814,9 @@ Refund / Credit
 
 else:
 
-    st.success("No price difference.")
-
-# ----------------------------------------------------------
-# Swap Summary
-# ----------------------------------------------------------
+    st.success(
+        "No price difference."
+    )
 
 summary = pd.DataFrame({
 
@@ -716,7 +824,7 @@ summary = pd.DataFrame({
         "Current Meat",
         "New Meat",
         "Pack Size",
-        "Packs Swapped",
+        "Packs Replaced",
         "Current Cost",
         "New Cost",
         "Difference"
@@ -725,10 +833,10 @@ summary = pd.DataFrame({
     "Value":[
         current_meat,
         new_meat,
-        f"{quantity_per_pack} g",
+        f"{pack_size} g",
         packs_to_swap,
-        f"₹{current_total:,.2f}",
-        f"₹{new_total:,.2f}",
+        f"₹{current_cost:,.2f}",
+        f"₹{new_cost:,.2f}",
         f"₹{difference:,.2f}"
     ]
 
@@ -740,4 +848,142 @@ st.dataframe(
     summary,
     hide_index=True,
     use_container_width=True
-)    
+)
+
+# ==========================================================
+# FINAL SALES DASHBOARD
+# ==========================================================
+
+st.divider()
+
+st.header("📊 Sales Dashboard")
+
+left, right = st.columns(2)
+
+# ----------------------------------------------------------
+# LEFT SIDE
+# ----------------------------------------------------------
+
+with left:
+
+    st.subheader("Subscription Overview")
+
+    st.metric(
+        "Plan",
+        selected_plan
+    )
+
+    st.metric(
+        "Pack Size",
+        f"{pack_size} g"
+    )
+
+    st.metric(
+        "Subscription Weeks",
+        weeks
+    )
+
+    st.metric(
+        "Total Packs",
+        total_packs
+    )
+
+# ----------------------------------------------------------
+# RIGHT SIDE
+# ----------------------------------------------------------
+
+with right:
+
+    st.subheader("Billing Overview")
+
+    st.metric(
+        "Subtotal",
+        f"₹{subtotal:,.2f}"
+    )
+
+    st.metric(
+        "GST (18%)",
+        f"₹{gst_amount:,.2f}"
+    )
+
+    st.metric(
+        "Grand Total",
+        f"₹{grand_total:,.2f}"
+    )
+
+st.divider()
+
+# ==========================================================
+# OPTIONAL SERVICES SUMMARY
+# ==========================================================
+
+st.subheader("Selected Optional Services")
+
+service_df = pd.DataFrame({
+
+    "Service":[
+        "Split Delivery",
+        "Divided Packaging"
+    ],
+
+    "Status":[
+        "Yes" if split_delivery else "No",
+        "Yes" if divided_packaging else "No"
+    ]
+
+})
+
+st.dataframe(
+    service_df,
+    hide_index=True,
+    use_container_width=True
+)
+
+st.divider()
+
+# ==========================================================
+# SALES STATUS
+# ==========================================================
+
+st.subheader("Sales Status")
+
+if weekly_packs == 7:
+
+    st.success(
+        """
+✅ Weekly menu completed
+
+✅ Pricing calculated
+
+✅ GST added
+
+✅ Quote generated
+
+Ready to share with the customer.
+"""
+    )
+
+else:
+
+    st.warning(
+        f"""
+Weekly menu is incomplete.
+
+Selected Packs : {weekly_packs}
+
+Required Packs : 7
+
+Please complete the weekly menu before sharing the quotation.
+"""
+    )
+
+st.divider()
+
+# ==========================================================
+# FOOTER
+# ==========================================================
+
+st.caption(
+    "© Pawfectly Made by Licious | Internal Sales Calculator"
+)
+
